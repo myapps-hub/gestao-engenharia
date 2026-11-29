@@ -151,7 +151,7 @@
 <header class="no-print">
   <h1 onclick="goHome()" style="cursor:pointer;">
     <img src="icon.png" alt="Ícone" onerror="this.style.display='none'">
-    <span>TopoGestão</span>
+    <span>Gestão de Serviços</span>
   </h1>
   <button id="btnHeaderHome" class="btn btn-sm hidden" style="background:rgba(255,255,255,0.15); color:white;" onclick="goHome()">🏠 Início</button>
 </header>
@@ -162,7 +162,7 @@
     <div class="home-logo">
       <img src="icon.png" alt="Logo" onerror="this.parentElement.innerHTML='<span style=font-size:2.5rem>📐</span>'">
     </div>
-    <div class="home-title">TopoGestão</div>
+    <div class="home-title">Gestão de Serviços</div>
     <div class="home-subtitle">Controle de Serviços Técnicos & REURB</div>
   </div>
 
@@ -804,7 +804,7 @@
         <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 16px; display:flex; justify-content:space-between; align-items:center;">
           <div>
             <h2 style="margin:0; color:#0f172a;">Relatório Financeiro de Obra</h2>
-            <p style="margin:4px 0 0; font-size:13px; color:#64748b;">TopoGestão • Serviços Técnicos de Engenharia</p>
+            <p style="margin:4px 0 0; font-size:13px; color:#64748b;">Gestão de Serviços • Serviços Técnicos de Engenharia</p>
           </div>
           <div style="text-align:right; font-size:12px; color:#64748b;">Emissão: ${hoje}</div>
         </div>
@@ -1031,7 +1031,7 @@
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({
-          title: 'Backup TopoGestão',
+          title: 'Backup Gestão de Serviços',
           text: 'Arquivo de backup dos serviços de engenharia.',
           files: [file]
         });
