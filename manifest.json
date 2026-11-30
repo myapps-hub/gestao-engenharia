@@ -1,6 +1,6 @@
 {
-  "name": "TopoGestão - Engenharia & REURB",
-  "short_name": "TopoGestão",
+  "name": "Gestão de Serviços - Engenharia & REURB",
+  "short_name": "Gestão Serviços",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",
