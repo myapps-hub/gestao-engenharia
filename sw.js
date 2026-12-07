@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gestao-servicos-v5';
+const CACHE_NAME = 'gestao-servicos-v6';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', event => {
