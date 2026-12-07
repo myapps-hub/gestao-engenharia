@@ -354,17 +354,41 @@
     <h3 id="tituloModalCliente" style="margin-bottom:14px;">👤 Cadastrar Pagante / Unidade</h3>
     <input type="hidden" id="editClienteId">
     <div class="form-group">
-      <label>Identificação (Posseiro / Lote / Cliente)</label>
-      <input type="text" id="cliNome" placeholder="Ex: Chácara 01 - João Silva">
+      <label>Identificação (Cliente / Posseiro / Lote)</label>
+      <input type="text" id="cliNome" placeholder="Ex: João da Silva - Chácara 01">
     </div>
     <div class="grid-2" style="margin-bottom:0;">
       <div class="form-group">
-        <label>Valor Combinado (R$)</label>
+        <label>Valor do Serviço Total (R$)</label>
         <input type="number" id="cliValor" step="0.01" placeholder="1000.00">
       </div>
       <div class="form-group">
-        <label>Qtd. Parcelas</label>
-        <input type="number" id="cliParcelas" value="1" min="1">
+        <label>Condição</label>
+        <select id="cliCondicao" onchange="toggleCliParcelas()">
+          <option value="avista">À Vista</option>
+          <option value="parcelado">Parcelado</option>
+        </select>
+      </div>
+    </div>
+    <div id="boxCliParcelas" class="form-group hidden">
+      <label>Quantidade de Parcelas</label>
+      <input type="number" id="cliParcelas" value="2" min="2" max="120">
+    </div>
+    <div id="boxCliEntrada" style="background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:12px;">
+      <div style="font-size:0.8rem; font-weight:700; color:var(--primary); margin-bottom:8px;">💵 Registrar Entrada / 1º Pagamento Agora (Opcional)</div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div class="form-group">
+          <label>Valor Pago Agora (R$)</label>
+          <input type="number" id="cliEntradaVal" step="0.01" placeholder="0,00 (deixe vazio se não pagou)">
+        </div>
+        <div class="form-group">
+          <label>Data do Pagamento</label>
+          <input type="date" id="cliEntradaData">
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label>Observação (Opcional)</label>
+        <input type="text" id="cliEntradaObs" placeholder="Ex: Entrada / Chácara 01 / Pix">
       </div>
     </div>
     <div style="display:flex; gap:10px; margin-top:16px;">
@@ -382,7 +406,7 @@
     <input type="hidden" id="editPagamentoId">
     <div class="grid-2" style="margin-bottom:0;">
       <div class="form-group">
-        <label>Valor Pago (R$)</label>
+        <label>Valor Pago (R$) — Editável</label>
         <input type="number" id="pagValor" step="0.01">
       </div>
       <div class="form-group">
@@ -390,9 +414,15 @@
         <input type="date" id="pagData">
       </div>
     </div>
-    <div class="form-group">
-      <label>Observação (Opcional)</label>
-      <input type="text" id="pagObs" placeholder="Ex: Pix Parcela 1/10">
+    <div class="grid-2" style="margin-bottom:0;">
+      <div class="form-group">
+        <label>Parcela Paga</label>
+        <input type="text" id="pagParcelaRef" placeholder="Ex: 01/10 ou À Vista">
+      </div>
+      <div class="form-group">
+        <label>Observação (Detalhe)</label>
+        <input type="text" id="pagObs" placeholder="Ex: Adiantamento, Chácara 01">
+      </div>
     </div>
     <div style="display:flex; gap:10px; margin-top:16px;">
       <button class="btn btn-outline" style="flex:1;" onclick="closeModals()">Cancelar</button>
@@ -407,7 +437,7 @@
     <input type="hidden" id="editDespesaId">
     <div class="form-group">
       <label>Descrição / Categoria</label>
-      <input type="text" id="despDesc" placeholder="Ex: ART CREA, Combustível, Diária Auxiliar">
+      <input type="text" id="despDesc" placeholder="Ex: Alimentação, Combustível, ART CREA">
     </div>
     <div class="grid-2" style="margin-bottom:0;">
       <div class="form-group">
@@ -418,6 +448,10 @@
         <label>Data</label>
         <input type="date" id="despData">
       </div>
+    </div>
+    <div class="form-group">
+      <label>Observação (Local / Detalhe)</label>
+      <input type="text" id="despObs" placeholder="Ex: Posto São Jorge, Restaurante">
     </div>
     <div style="display:flex; gap:10px; margin-top:16px;">
       <button class="btn btn-outline" style="flex:1;" onclick="closeModals()">Cancelar</button>
@@ -633,16 +667,19 @@
         const quitado = faltaCli <= 0.01;
         const valorParcela = cli.valorCombinado / cli.parcelas;
 
-        let histHtml = cli.pagamentos.map(p => `
+        let histHtml = cli.pagamentos.map(p => {
+          const parcTag = p.parcelaRef ? `<span style="background:#e0f2fe; color:#0369a1; padding:1px 6px; border-radius:4px; font-weight:700; font-size:0.72rem; margin-right:4px;">${p.parcelaRef}</span>` : '';
+          return `
           <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; padding:6px 0; border-top:1px dashed #e2e8f0;">
-            <span>📅 ${formatDateBR(p.data)} ${p.obs ? '('+p.obs+')' : ''}</span>
+            <span>📅 ${formatDateBR(p.data)} ${parcTag}${p.obs ? '• ' + p.obs : ''}</span>
             <div style="display:flex; align-items:center; gap:6px;">
               <strong class="text-green">+ ${formatBRL(p.valor)}</strong>
-              <button class="btn-icon" onclick="openModalPagamento(${cli.id}, '${cli.nome.replace(/'/g, "\'")}', ${p.valor}, ${p.id})" title="Editar Pagamento">✏️</button>
+              <button class="btn-icon" onclick="openModalPagamento(${cli.id}, '${cli.nome.replace(/'/g, "\\'")}', ${p.valor}, ${p.id})" title="Editar Pagamento">✏️</button>
               <button class="btn-icon" onclick="apagarPagamento(${cli.id}, ${p.id})" title="Excluir Pagamento">🗑️</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
 
         const div = document.createElement('div');
         div.className = 'card';
@@ -651,7 +688,7 @@
             <div>
               <strong>${cli.nome}</strong>
               <div style="font-size:0.8rem; color:var(--muted);">
-                Combinado: ${formatBRL(cli.valorCombinado)} (${cli.parcelas}x de ${formatBRL(valorParcela)})
+                Total: ${formatBRL(cli.valorCombinado)} (${cli.parcelas > 1 ? cli.parcelas + 'x de ' + formatBRL(valorParcela) : 'À Vista'})
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:4px;">
@@ -661,7 +698,7 @@
             </div>
           </div>
           <div style="margin-top:8px;">${histHtml}</div>
-          ${!quitado ? `<button class="btn btn-success btn-sm" style="width:100%; margin-top:10px;" onclick="openModalPagamento(${cli.id}, '${cli.nome.replace(/'/g, "\'")}', ${valorParcela})">+ Lançar Recebimento</button>` : ''}
+          ${!quitado ? `<button class="btn btn-success btn-sm" style="width:100%; margin-top:10px;" onclick="openModalPagamento(${cli.id}, '${cli.nome.replace(/'/g, "\\'")}', ${valorParcela})">+ Lançar Recebimento</button>` : ''}
         `;
         listaCli.appendChild(div);
       });
@@ -681,7 +718,7 @@
         div.innerHTML = `
           <div>
             <strong>${d.desc}</strong>
-            <div style="font-size:0.8rem; color:var(--muted);">📅 ${formatDateBR(d.data)}</div>
+            <div style="font-size:0.8rem; color:var(--muted);">📅 ${formatDateBR(d.data)}${d.obs ? ' • ' + d.obs : ''}</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <strong class="text-red">- ${formatBRL(d.valor)}</strong>
@@ -852,6 +889,11 @@
     }
   }
 
+  function toggleCliParcelas() {
+    const isParc = document.getElementById('cliCondicao').value === 'parcelado';
+    document.getElementById('boxCliParcelas').classList.toggle('hidden', !isParc);
+  }
+
   function openModalCliente(editCliId = null) {
     document.getElementById('editClienteId').value = editCliId || '';
     if (editCliId) {
@@ -860,12 +902,21 @@
       document.getElementById('tituloModalCliente').innerText = '✏️ Editar Pagante / Unidade';
       document.getElementById('cliNome').value = cli.nome;
       document.getElementById('cliValor').value = cli.valorCombinado;
-      document.getElementById('cliParcelas').value = cli.parcelas;
+      document.getElementById('cliCondicao').value = cli.parcelas > 1 ? 'parcelado' : 'avista';
+      document.getElementById('cliParcelas').value = cli.parcelas > 1 ? cli.parcelas : 2;
+      toggleCliParcelas();
+      document.getElementById('boxCliEntrada').classList.add('hidden');
     } else {
       document.getElementById('tituloModalCliente').innerText = '👤 Cadastrar Pagante / Unidade';
       document.getElementById('cliNome').value = '';
       document.getElementById('cliValor').value = '';
-      document.getElementById('cliParcelas').value = '1';
+      document.getElementById('cliCondicao').value = 'avista';
+      document.getElementById('cliParcelas').value = '2';
+      toggleCliParcelas();
+      document.getElementById('boxCliEntrada').classList.remove('hidden');
+      document.getElementById('cliEntradaVal').value = '';
+      document.getElementById('cliEntradaData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('cliEntradaObs').value = '';
     }
     document.getElementById('modalCliente').classList.add('open');
   }
@@ -874,9 +925,10 @@
     const editCliId = document.getElementById('editClienteId').value;
     const nome = document.getElementById('cliNome').value.trim();
     const valorCombinado = parseFloat(document.getElementById('cliValor').value) || 0;
-    const parcelas = parseInt(document.getElementById('cliParcelas').value) || 1;
+    const isParc = document.getElementById('cliCondicao').value === 'parcelado';
+    const parcelas = isParc ? (parseInt(document.getElementById('cliParcelas').value) || 2) : 1;
 
-    if (!nome || valorCombinado <= 0) return alert('Informe o nome/lote e o valor.');
+    if (!nome || valorCombinado <= 0) return alert('Informe a identificação e o valor total.');
 
     const obra = obras.find(o => o.id === obraAtualId);
     if (editCliId) {
@@ -887,8 +939,24 @@
         cli.parcelas = parcelas;
       }
     } else {
+      const pagamentosIniciais = [];
+      const entVal = parseFloat(document.getElementById('cliEntradaVal').value) || 0;
+      const entData = document.getElementById('cliEntradaData').value || new Date().toISOString().split('T')[0];
+      const entObs = document.getElementById('cliEntradaObs').value.trim();
+
+      if (entVal > 0) {
+        const refInicial = parcelas > 1 ? `01/${String(parcelas).padStart(2, '0')}` : 'À Vista';
+        pagamentosIniciais.push({
+          id: Date.now() + 1,
+          valor: entVal,
+          data: entData,
+          parcelaRef: refInicial,
+          obs: entObs
+        });
+      }
+
       obra.clientes.push({
-        id: Date.now(), nome, valorCombinado, parcelas, pagamentos: []
+        id: Date.now(), nome, valorCombinado, parcelas, pagamentos: pagamentosIniciais
       });
     }
     salvarLocal();
@@ -901,18 +969,25 @@
     document.getElementById('pagClienteNome').innerText = cliNome;
     document.getElementById('editPagamentoId').value = editPagId || '';
 
+    const obra = obras.find(o => o.id === obraAtualId);
+    const cli = obra.clientes.find(c => c.id === cliId);
+
     if (editPagId) {
-      const obra = obras.find(o => o.id === obraAtualId);
-      const cli = obra.clientes.find(c => c.id === cliId);
       const pag = cli.pagamentos.find(p => p.id === editPagId);
       document.getElementById('tituloModalPagamento').innerText = '✏️ Editar Recebimento';
       document.getElementById('pagValor').value = pag.valor;
       document.getElementById('pagData').value = pag.data;
+      document.getElementById('pagParcelaRef').value = pag.parcelaRef || '';
       document.getElementById('pagObs').value = pag.obs || '';
     } else {
+      const proxNum = cli.pagamentos.length + 1;
+      const refSugerida = cli.parcelas > 1
+        ? `${String(proxNum).padStart(2, '0')}/${String(cli.parcelas).padStart(2, '0')}`
+        : 'À Vista';
       document.getElementById('tituloModalPagamento').innerText = '💵 Registrar Recebimento';
       document.getElementById('pagValor').value = Number(sugestaoValor).toFixed(2);
       document.getElementById('pagData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('pagParcelaRef').value = refSugerida;
       document.getElementById('pagObs').value = '';
     }
     document.getElementById('modalPagamento').classList.add('open');
@@ -923,6 +998,7 @@
     const editPagId = document.getElementById('editPagamentoId').value;
     const valor = parseFloat(document.getElementById('pagValor').value) || 0;
     const data = document.getElementById('pagData').value;
+    const parcelaRef = document.getElementById('pagParcelaRef').value.trim();
     const obs = document.getElementById('pagObs').value.trim();
 
     if (valor <= 0 || !data) return alert('Informe o valor e a data.');
@@ -935,10 +1011,11 @@
       if (pag) {
         pag.valor = valor;
         pag.data = data;
+        pag.parcelaRef = parcelaRef;
         pag.obs = obs;
       }
     } else {
-      cli.pagamentos.push({ id: Date.now(), valor, data, obs });
+      cli.pagamentos.push({ id: Date.now(), valor, data, parcelaRef, obs });
     }
 
     salvarLocal();
@@ -955,11 +1032,13 @@
       document.getElementById('despDesc').value = desp.desc;
       document.getElementById('despValor').value = desp.valor;
       document.getElementById('despData').value = desp.data;
+      document.getElementById('despObs').value = desp.obs || '';
     } else {
       document.getElementById('tituloModalDespesa').innerText = '💸 Registrar Despesa';
       document.getElementById('despDesc').value = '';
       document.getElementById('despValor').value = '';
       document.getElementById('despData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('despObs').value = '';
     }
     document.getElementById('modalDespesa').classList.add('open');
   }
@@ -969,6 +1048,7 @@
     const desc = document.getElementById('despDesc').value.trim();
     const valor = parseFloat(document.getElementById('despValor').value) || 0;
     const data = document.getElementById('despData').value;
+    const obs = document.getElementById('despObs').value.trim();
 
     if (!desc || valor <= 0) return alert('Preencha a descrição e o valor.');
 
@@ -979,9 +1059,10 @@
         desp.desc = desc;
         desp.valor = valor;
         desp.data = data;
+        desp.obs = obs;
       }
     } else {
-      obra.despesas.push({ id: Date.now(), desc, valor, data });
+      obra.despesas.push({ id: Date.now(), desc, valor, data, obs });
     }
 
     salvarLocal();
